@@ -1,0 +1,4 @@
+project_id = "ingenova-doc"
+
+[db.seed]
+sql_paths = ["./seed.sql"]
