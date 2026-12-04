@@ -1,0 +1,54 @@
+{
+  "name": "Ingénova Doc — synchronisation nocturne",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "hours", "hoursInterval": 24, "triggerAtHour": 6 }] }
+      },
+      "name": "Chaque nuit à 6 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://example.invalid/sharepoint/qualite/procedures.json",
+        "options": {}
+      },
+      "name": "Lire l'export SharePoint",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "notes": "Remplacez l'URL par l'export réel. Cet exemple ne contient aucun secret."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.INGENOVA_BASE_URL}}/api/ingest/sync",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "x-ingest-secret", "value": "={{$env.INGEST_WEBHOOK_SECRET}}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ documents: $json.documents }) }}",
+        "options": {}
+      },
+      "name": "Pousser vers Ingénova Doc",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 300],
+      "notes": "Le corps doit suivre syncBodySchema : code, title, collectionId, text, teams, roles."
+    }
+  ],
+  "connections": {
+    "Chaque nuit à 6 h": { "main": [[{ "node": "Lire l'export SharePoint", "type": "main", "index": 0 }]] },
+    "Lire l'export SharePoint": { "main": [[{ "node": "Pousser vers Ingénova Doc", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "description": "Workflow documenté, non branché. Il pousse un export déjà parsé vers POST /api/ingest/sync. Aucun secret n'est écrit dans ce fichier."
+  }
+}
